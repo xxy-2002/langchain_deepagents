@@ -4,6 +4,46 @@
 
 This repository demonstrates how to evaluate and improve your DeepAgent harness using [Harbor](https://github.com/HarborAI/harbor) and [LangSmith](https://smith.langchain.com).
 
+## Harbor API (FastAPI + SQLite)
+
+`libs/harbor` now includes a minimal Harbor platform service exposed via FastAPI with SQLite storage. It ships with health, workflow, and run endpoints plus an OpenAPI UI at `/docs`.
+
+### Quick start (docker-compose)
+
+```bash
+cd libs/harbor
+docker compose up --build
+# API available at http://localhost:8000 (OpenAPI at http://localhost:8000/docs)
+```
+
+The service stores data in `./data/harbor.db` by default (overridable via `HARBOR_DB_URL`).
+
+### Curl smoke test (5 commands)
+
+Run these after the service is up (requires `jq` to capture IDs):
+
+```bash
+# 1) Health
+curl http://localhost:8000/healthz
+
+# 2) Create workflow
+WORKFLOW_ID=$(curl -s -X POST http://localhost:8000/workflows \
+  -H "Content-Type: application/json" \
+  -d '{"name": "demo-workflow", "definition_json": {"steps": []}}' | jq -r '.id')
+
+# 3) Get workflow
+curl http://localhost:8000/workflows/$WORKFLOW_ID
+
+# 4) Create run (status queued by default)
+RUN_ID=$(curl -s -X POST http://localhost:8000/runs \
+  -H "Content-Type: application/json" \
+  -d "{\"workflow_id\": \"$WORKFLOW_ID\", \"input\": {\"text\": \"hello\"}}" | jq -r '.id')
+
+# 5) Get run
+curl http://localhost:8000/runs/$RUN_ID
+```
+
+
 ### What is Harbor?
 
 Harbor is an evaluation framework that simplifies running agents on challenging benchmarks. It provides:
